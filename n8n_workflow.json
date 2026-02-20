@@ -1,0 +1,189 @@
+{
+  "name": "Sensor QA Monitor — HITL (Gmail)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sensor-alert",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "📡 FastAPI 알림 수신",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "sensor-alert"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"received\": true }",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "✅ Webhook 응답",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [460, 160]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "check-anomaly",
+              "leftValue": "={{ $json.body.is_anomaly }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-anomaly",
+      "name": "🔍 이상 감지?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 360]
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL@gmail.com",
+        "toEmail": "YOUR_GMAIL@gmail.com",
+        "subject": "✅ [SensorQA] 정상 작동 | {{ $json.body.thread_id }}",
+        "emailType": "html",
+        "message": "=<html><body style=\"font-family: Arial, sans-serif; padding: 24px;\">\n<h2 style=\"color: #00C853;\">✅ 센서 정상 작동</h2>\n<table style=\"border-collapse: collapse; width: 100%;\">\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>Thread ID</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.body.thread_id }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>분석 결과</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.body.analysis }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>상태</b></td><td style=\"padding: 8px; border: 1px solid #ddd; color: #00C853;\">정상</td></tr>\n</table>\n</body></html>",
+        "options": {}
+      },
+      "id": "email-normal",
+      "name": "📧 Gmail — 정상 알림",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [700, 220],
+      "credentials": {
+        "smtp": {
+          "id": "gmail-smtp",
+          "name": "Gmail SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL@gmail.com",
+        "toEmail": "YOUR_GMAIL@gmail.com",
+        "subject": "🚨 [SensorQA] 이상 감지 — 승인 필요 | {{ $json.body.thread_id }}",
+        "emailType": "html",
+        "message": "=<html><body style=\"font-family: Arial, sans-serif; padding: 24px;\">\n<h2 style=\"color: #D32F2F;\">🚨 이상 감지 — 전문가 승인 필요</h2>\n<table style=\"border-collapse: collapse; width: 100%; margin-bottom: 16px;\">\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9; width: 140px;\"><b>Thread ID</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.body.thread_id }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>분석 결과</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.body.analysis }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>이상 상세</b></td><td style=\"padding: 8px; border: 1px solid #ddd; color: #D32F2F;\">{{ $json.body.anomaly_details }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>상태 확인</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\"><a href=\"{{ $json.body.status_url }}\">{{ $json.body.status_url }}</a></td></tr>\n</table>\n<h3>승인 방법</h3>\n<p>아래 명령어를 터미널에서 실행하세요:</p>\n<pre style=\"background: #f4f4f4; padding: 16px; border-radius: 4px; font-size: 13px;\"># ✅ 승인\ncurl -X POST {{ $json.body.approve_url }} \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"action\": \"approve\", \"note\": \"이상 없음 확인\"}'\n\n# ❌ 거부\ncurl -X POST {{ $json.body.approve_url }} \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"action\": \"reject\", \"note\": \"추가 점검 필요\"}'</pre>\n<p style=\"color: #888; font-size: 12px;\">이 메일은 Sensor QA 모니터링 시스템에서 자동 발송되었습니다.</p>\n</body></html>",
+        "options": {}
+      },
+      "id": "email-alert",
+      "name": "🚨 Gmail — 이상 알림",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [700, 440],
+      "credentials": {
+        "smtp": {
+          "id": "gmail-smtp",
+          "name": "Gmail SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "expert-approve",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "approve-webhook",
+      "name": "👤 전문가 승인 수신",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 620],
+      "webhookId": "expert-approve"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/monitor/{{ $json.body.thread_id }}/approve",
+        "sendBody": true,
+        "contentType": "json",
+        "body": "={\n  \"action\": \"{{ $json.body.action }}\",\n  \"note\": \"{{ $json.body.note }}\"\n}",
+        "options": {}
+      },
+      "id": "call-approve-api",
+      "name": "⚙️ FastAPI approve 호출",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 620]
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL@gmail.com",
+        "toEmail": "YOUR_GMAIL@gmail.com",
+        "subject": "📋 [SensorQA] 처리 완료 | {{ $json.thread_id }}",
+        "emailType": "html",
+        "message": "=<html><body style=\"font-family: Arial, sans-serif; padding: 24px;\">\n<h2 style=\"color: #0078D4;\">📋 전문가 결정 완료</h2>\n<table style=\"border-collapse: collapse; width: 100%;\">\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9; width: 140px;\"><b>Thread ID</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.thread_id }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>결정</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.expert_decision }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>처리 결과</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.action_result }}</td></tr>\n  <tr><td style=\"padding: 8px; border: 1px solid #ddd; background: #f9f9f9;\"><b>전문가 의견</b></td><td style=\"padding: 8px; border: 1px solid #ddd;\">{{ $json.expert_note }}</td></tr>\n</table>\n<p style=\"color: #888; font-size: 12px;\">이 메일은 Sensor QA 모니터링 시스템에서 자동 발송되었습니다.</p>\n</body></html>",
+        "options": {}
+      },
+      "id": "email-done",
+      "name": "📧 Gmail — 처리 완료",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [700, 620],
+      "credentials": {
+        "smtp": {
+          "id": "gmail-smtp",
+          "name": "Gmail SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"ok\": true }",
+        "options": {}
+      },
+      "id": "approve-response",
+      "name": "✅ 승인 응답",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [920, 620]
+    }
+  ],
+  "connections": {
+    "📡 FastAPI 알림 수신": {
+      "main": [
+        [
+          { "node": "✅ Webhook 응답", "type": "main", "index": 0 },
+          { "node": "🔍 이상 감지?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "🔍 이상 감지?": {
+      "main": [
+        [{ "node": "📧 Gmail — 정상 알림", "type": "main", "index": 0 }],
+        [{ "node": "🚨 Gmail — 이상 알림", "type": "main", "index": 0 }]
+      ]
+    },
+    "👤 전문가 승인 수신": {
+      "main": [
+        [{ "node": "⚙️ FastAPI approve 호출", "type": "main", "index": 0 }]
+      ]
+    },
+    "⚙️ FastAPI approve 호출": {
+      "main": [
+        [
+          { "node": "📧 Gmail — 처리 완료", "type": "main", "index": 0 },
+          { "node": "✅ 승인 응답", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
